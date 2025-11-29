@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  name        String
+  email       String   @unique
+  password    String
+  role        String   @default("WORKER") // CLIENT | WORKER | ADMIN
+  phone       String?
+  whatsapp    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  jobsCreated Job[]       @relation("ClientJobs")
+  jobsTaken   Job[]       @relation("WorkerJobs")
+  wallet      Wallet?
+  listings    Listing[]
+}
+
+model Job {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  category    String
+  status      String   @default("OPEN") // OPEN | IN_PROGRESS | COMPLETED | CANCELED
+  budgetMin   Float
+  budgetMax   Float
+  city        String?
+  state       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clientId String
+  client   User   @relation("ClientJobs", fields: [clientId], references: [id])
+
+  workerId String?
+  worker   User?  @relation("WorkerJobs", fields: [workerId], references: [id])
+
+  transactions Transaction[]
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  balance   Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+}
+
+model Transaction {
+  id        String   @id @default(cuid())
+  walletId  String
+  jobId     String?
+  amount    Float
+  type      String   // CREDIT | DEBIT | HOLD | RELEASE
+  createdAt DateTime @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id])
+  job    Job?   @relation(fields: [jobId], references: [id])
+}
+
+model Listing {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  price       Float
+  category    String   // Veículos, Imóveis, etc
+  type        String   // VEICULO | IMOVEL | SERVICO | ELETRONICO | OUTROS
+  city        String?
+  state       String?
+  isFeatured  Boolean  @default(false)
+  views       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  ownerId String
+  owner   User   @relation(fields: [ownerId], references: [id])
+}
